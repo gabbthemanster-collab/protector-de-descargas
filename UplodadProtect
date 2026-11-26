@@ -1,0 +1,115 @@
+{
+  "manifest_version": 3,
+  "name": "Protector de Descargas",
+  "version": "1.0",
+  "description": "Verifica si un enlace o anuncio es sospechoso antes de descargar",
+  "permissions": ["activeTab"],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { min-width: 350px; padding: 15px; font-family: Arial, sans-serif; }
+    h2 { color: #2c3e50; margin-top: 0; }
+    .safe { background: #d4edda; color: #155724; padding: 10px; border-radius: 5px; }
+    .danger { background: #f8d7da; color: #721c24; padding: 10px; border-radius: 5px; }
+    .warning { background: #fff3cd; color: #856404; padding: 10px; border-radius: 5px; }
+    button { background: #3498db; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #2980b9; }
+    textarea { width: 100%; height: 80px; margin: 8px 0; border: 1px solid #ddd; border-radius: 4px; padding: 8px; }
+    #result { margin-top: 12px; display: none; }
+  </style>
+</head>
+<body>
+  <h2>🛡️ Verificador de Enlaces</h2>
+  
+  <label>Pega el enlace aquí:</label>
+  <textarea id="urlInput" placeholder="https://ejemplo.com/descargar-app"></textarea>
+  
+  <label>Texto del anuncio (opcional):</label>
+  <textarea id="adInput" placeholder="¡Descarga gratis ahora mismo!"></textarea>
+  
+  <button id="checkBtn">🔍 Verificar Seguridad</button>
+  
+  <div id="result"></div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
+
+const fuentesPeligrosas = {
+  peligrosos: [
+    "peliculas-gratis-falsa.com",
+    "descargar-apps-apk-sin-verificar.net",
+    "banca-movil-falso-bolivia.com",
+    "aplicaciones-peliculas-hd.site"
+  ],
+  sospechosos: ["free-movies", "apk-descarga", "descarga-rapida", "peliculas-hd-gratis"],
+  anunciosPeligrosos: [
+    "¡Descarga gratis ahora mismo!",
+    "Tu celular está infectado",
+    "Mira películas sin límites",
+    "Ganaste un premio"
+  ]
+};
+
+function verificarEnlace(url, textoAnuncio = "") {
+  const resultados = [];
+  let nivel = "✅ SEGURO";
+  
+  for (const dom of fuentesPeligrosas.peligrosos) {
+    if (url.includes(dom)) {
+      resultados.push(`❌ Dominio reportado como peligroso: ${dom}`);
+      nivel = "⚠️ PELIGRO — NO DESCARGUES";
+      return { nivel, resultados };
+    }
+  }
+  
+  for (const pal of fuentesPeligrosas.sospechosos) {
+    if (url.toLowerCase().includes(pal.toLowerCase())) {
+      resultados.push(`⚠️ Palabra sospechosa: ${pal}`);
+      nivel = "⚠️ PRECAUCIÓN";
+    }
+  }
+  
+  for (const anuncio of fuentesPeligrosos.anunciosPeligrosos) {
+    if (textoAnuncio.toLowerCase().includes(anuncio.toLowerCase())) {
+      resultados.push("🚩 Anuncio engañoso detectado");
+      nivel = "⚠️ PELIGRO — NO CONFÍES";
+    }
+  }
+  
+  if (resultados.length === 0) {
+    resultados.push("✅ No se detectaron señales de alerta");
+  }
+  
+  return { nivel, resultados };
+}
+
+document.getElementById("checkBtn").addEventListener("click", () => {
+  const url = document.getElementById("urlInput").value;
+  const texto = document.getElementById("adInput").value;
+  const resultadoDiv = document.getElementById("result");
+  
+  if (!url) {
+    resultadoDiv.style.display = "block";
+    resultadoDiv.innerHTML = `<div class="warning">Por favor ingresa un enlace</div>`;
+    return;
+  }
+  
+  const { nivel, resultados } = verificarEnlace(url, texto);
+  let clase = nivel.includes("PELIGRO") ? "danger" : nivel.includes("PRECAUCIÓN") ? "warning" : "safe";
+  
+  resultadoDiv.style.display = "block";
+  resultadoDiv.innerHTML = `
+    <div class="${clase}">
+      <strong>${nivel}</strong>
+      <ul>${resultados.map(r => `<li>${r}</li>`).join("")}</ul>
+    </div>
+  `;
+});
